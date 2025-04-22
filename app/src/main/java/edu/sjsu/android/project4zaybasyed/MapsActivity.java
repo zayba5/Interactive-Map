@@ -8,6 +8,7 @@ import androidx.loader.content.Loader;
 
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -69,6 +70,22 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         float lng = getPreferences(MODE_PRIVATE).getFloat("LNG", -121.881050f);
         savedZoom = getPreferences(MODE_PRIVATE).getFloat("ZOOM", 14f);
         savedCameraPosition = new LatLng(lat, lng);
+
+        SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (prefs.contains("LAT")) {
+            // restore previous camera settings
+            savedMapType = prefs.getInt("MAP_TYPE", GoogleMap.MAP_TYPE_NORMAL);
+            float la = prefs.getFloat("LAT", 1.6508f);   // fallback Africa
+            float ln = prefs.getFloat("LNG", 10.2679f);
+            savedZoom = prefs.getFloat("ZOOM", 3f);
+            savedCameraPosition = new LatLng(lat, lng);
+        } else {
+            // first launch - default to Africa
+            savedMapType = GoogleMap.MAP_TYPE_NORMAL;
+            savedCameraPosition = new LatLng(1.6508, 10.2679);
+            savedZoom = 3f;
+        }
+
 
     }
 
@@ -136,7 +153,7 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
         while (cursor.moveToNext()) {
             double lat = cursor.getDouble(cursor.getColumnIndexOrThrow(LocationsDB.LAT));
             double lon = cursor.getDouble(cursor.getColumnIndexOrThrow(LocationsDB.LONG));
-            mMap.addMarker(new MarkerOptions().position(new LatLng(lat, lon)).title("Saved Marker"));
+            mMap.addMarker(new MarkerOptions().position(new LatLng(lat, lon)).title("Marker"));
         }
     }
 
@@ -147,17 +164,14 @@ public class MapsActivity extends FragmentActivity implements OnMapReadyCallback
     protected void onPause() {
         super.onPause();
         if (mMap != null) {
-            savedMapType = mMap.getMapType();
-            savedCameraPosition = mMap.getCameraPosition().target;
-            savedZoom = mMap.getCameraPosition().zoom;
-
-            getPreferences(MODE_PRIVATE).edit()
-                    .putInt("MAP_TYPE", savedMapType)
-                    .putFloat("LAT", (float) savedCameraPosition.latitude)
-                    .putFloat("LNG", (float) savedCameraPosition.longitude)
-                    .putFloat("ZOOM", savedZoom)
-                    .apply();
+            SharedPreferences.Editor editor = getPreferences(MODE_PRIVATE).edit();
+            editor.putInt("MAP_TYPE", mMap.getMapType());
+            editor.putFloat("LAT", (float) mMap.getCameraPosition().target.latitude);
+            editor.putFloat("LNG", (float) mMap.getCameraPosition().target.longitude);
+            editor.putFloat("ZOOM", mMap.getCameraPosition().zoom);
+            editor.apply();
         }
     }
+
 
 }
