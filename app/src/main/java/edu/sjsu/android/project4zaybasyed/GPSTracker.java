@@ -76,8 +76,6 @@ public class GPSTracker {
                     .addOnSuccessListener(this::onSuccess);
     }
 
-
-
 }
 
 
